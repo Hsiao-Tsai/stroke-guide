@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>腦中風收案判讀工具｜個管師臨床速查</title>
+<style>
+:root {
+  --navy:#1a2744; --navy2:#243258; --blue:#2e6be6; --blue-lt:#e8f0fd; --blue-dk:#1a4db5;
+  --teal:#0e9f87; --teal-lt:#e0f7f3; --green:#1e7e45; --green-lt:#e6f5ec;
+  --amber:#c8790a; --amber-lt:#fef3e2; --red:#c0392b; --red-lt:#fdecea;
+  --purple:#6c3fc4; --purple-lt:#f0ebfc;
+  --gray1:#f5f6f8; --gray2:#e8eaed; --gray3:#c8ccd4; --gray4:#8892a4; --gray5:#4a5568;
+  --text:#1a2030; --white:#fff;
+  --r:9px; --shadow:0 2px 10px rgba(26,39,68,.10); --shadow-lg:0 6px 28px rgba(26,39,68,.15);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;background:#eef1f7;color:var(--text);font-size:14px;line-height:1.65;}
+
+/* ── TOP BAR ── */
+.topbar{background:var(--navy);color:#fff;padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.25);}
+.topbar-brand{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.topbar-brand .pulse{width:9px;height:9px;border-radius:50%;background:var(--teal);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.85)}}
+.topbar-tabs{display:flex;gap:2px;}
+.tab-btn{padding:5px 16px;border-radius:6px;border:none;background:none;color:rgba(255,255,255,.6);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s;}
+.tab-btn:hover{color:#fff;background:rgba(255,255,255,.12);}
+.tab-btn.active{color:#fff;background:rgba(255,255,255,.2);}
+.topbar-tip{font-size:11px;color:rgba(255,255,255,.45);}
+
+/* ── PAGES ── */
+.page{display:none;max-width:960px;margin:0 auto;padding:22px 18px 40px;}
+.page.active{display:block;}
+
+/* ── CARDS ── */
+.card{background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;}
+.card-head{padding:13px 18px;border-bottom:1px solid var(--gray2);display:flex;align-items:center;gap:10px;}
+.card-head h2{font-size:15px;font-weight:700;color:var(--navy);flex:1;}
+.card-head .badge{font-size:11px;padding:2px 9px;border-radius:10px;font-weight:600;}
+.card-body{padding:16px 18px;}
+
+/* ── STEP DECISION TREE (Page 1) ── */
+.step{padding:16px 18px;border-left:4px solid var(--gray3);margin-bottom:12px;border-radius:0 var(--r) var(--r) 0;background:var(--gray1);}
+.step.active-step{border-left-color:var(--blue);background:var(--blue-lt);}
+.step.pass{border-left-color:var(--green);background:var(--green-lt);}
+.step.fail{border-left-color:var(--red);background:var(--red-lt);}
+.step-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.step.active-step .step-num{background:var(--blue);}
+.step.pass .step-num{background:var(--green);}
+.step.fail .step-num{background:var(--red);}
+
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.choice-btn{padding:8px 18px;border-radius:7px;border:1.5px solid var(--gray3);background:var(--white);color:var(--gray5);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s;}
+.choice-btn:hover{border-color:var(--blue);color:var(--blue);}
+.choice-btn.yes{border-color:var(--green);color:var(--green);}
+.choice-btn.yes:hover,.choice-btn.yes.selected{background:var(--green);color:#fff;border-color:var(--green);}
+.choice-btn.no{border-color:var(--red);color:var(--red);}
+.choice-btn.no:hover,.choice-btn.no.selected{background:var(--red);color:#fff;border-color:var(--red);}
+.choice-btn.warn{border-color:var(--amber);color:var(--amber);}
+.choice-btn.warn:hover,.choice-btn.warn.selected{background:var(--amber);color:#fff;border-color:var(--amber);}
+
+.result-box{padding:14px 16px;border-radius:8px;margin-top:12px;font-size:14px;font-weight:600;display:none;}
+.result-box.show{display:block;}
+.result-box.green{background:var(--green-lt);color:var(--green);border:2px solid var(--green);}
+.result-box.red{background:var(--red-lt);color:var(--red);border:2px solid var(--red);}
+.result-box.amber{background:var(--amber-lt);color:var(--amber);border:2px solid var(--amber);}
+.result-sub{font-size:12px;font-weight:400;margin-top:5px;opacity:.85;}
+
+.reset-btn{padding:5px 14px;border-radius:6px;border:1.5px solid var(--gray3);background:var(--white);color:var(--gray4);font-size:12px;cursor:pointer;font-family:inherit;margin-top:10px;}
+.reset-btn:hover{border-color:var(--navy);color:var(--navy);}
+
+/* ── ICD TABLE ── */
+.icd-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.icd-card{border-radius:7px;padding:12px 14px;border:1.5px solid var(--gray2);}
+.icd-card.sah{border-color:#a78bfa;background:#f5f3ff;}
+.icd-card.ich{border-color:#f59e0b;background:#fffbeb;}
+.icd-card.ischemic{border-color:#3b82f6;background:#eff6ff;}
+.icd-card.tia{border-color:#10b981;background:#ecfdf5;}
+.icd-title{font-size:12px;font-weight:700;margin-bottom:4px;}
+.icd-card.sah .icd-title{color:#7c3aed;}
+.icd-card.ich .icd-title{color:#d97706;}
+.icd-card.ischemic .icd-title{color:#2563eb;}
+.icd-card.tia .icd-title{color:#059669;}
+.icd-code{font-size:13px;font-weight:600;color:var(--text);}
+.icd-note{font-size:11px;color:var(--gray4);margin-top:2px;}
+
+/* ── EXCL CHECKLIST (Page 1 sub) ── */
+.excl-item{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:6px;background:var(--gray1);border:1.5px solid var(--gray2);margin-bottom:6px;cursor:pointer;transition:all .12s;}
+.excl-item:hover{border-color:var(--red);background:var(--red-lt);}
+.excl-item.checked{border-color:var(--red);background:var(--red-lt);}
+.excl-cb{width:18px;height:18px;border-radius:4px;border:2px solid var(--gray3);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all .12s;}
+.excl-item.checked .excl-cb{background:var(--red);border-color:var(--red);}
+.excl-cb-check{color:#fff;font-size:11px;font-weight:700;display:none;}
+.excl-item.checked .excl-cb-check{display:block;}
+.excl-text{font-size:13px;color:var(--text);}
+.excl-sub{font-size:11px;color:var(--gray4);margin-top:2px;}
+
+/* ── INDICATOR TABLE (Page 2) ── */
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.filter-chip{padding:4px 12px;border-radius:14px;border:1.5px solid var(--gray2);background:var(--white);font-size:12px;font-weight:500;color:var(--gray5);cursor:pointer;transition:all .12s;}
+.filter-chip:hover{border-color:var(--blue);color:var(--blue);}
+.filter-chip.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+.ind-table{width:100%;border-collapse:collapse;font-size:12px;}
+.ind-table th{background:var(--navy);color:rgba(255,255,255,.9);padding:9px 10px;font-size:11px;font-weight:600;text-align:left;white-space:nowrap;}
+.ind-table th.c{text-align:center;}
+.ind-table td{padding:9px 10px;border-bottom:1px solid var(--gray2);vertical-align:top;}
+.ind-table tr:hover td{background:var(--gray1);}
+.ind-table tr.group-head td{background:var(--navy2);color:#fff;font-size:11px;font-weight:700;padding:6px 10px;}
+.stk{font-weight:700;font-size:13px;color:var(--navy);white-space:nowrap;}
+
+.timing-tag{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;white-space:nowrap;}
+.timing-arrival{background:var(--blue-lt);color:var(--blue);}
+.timing-discharge{background:var(--green-lt);color:var(--green);}
+.timing-both{background:var(--amber-lt);color:var(--amber);}
+.timing-followup{background:var(--purple-lt);color:var(--purple);}
+
+.tia-yes{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;background:var(--green-lt);color:var(--green);font-weight:600;}
+.tia-no{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;background:var(--red-lt);color:var(--red);font-weight:600;}
+
+.excl-tags{display:flex;flex-wrap:wrap;gap:3px;}
+.etag{font-size:10px;padding:2px 5px;border-radius:3px;background:var(--gray1);color:var(--gray5);border:1px solid var(--gray2);}
+
+/* ── SCENARIO PAGE (Page 3) ── */
+.scenario-card{border-radius:var(--r);border:1.5px solid var(--gray2);margin-bottom:14px;overflow:hidden;}
+.scenario-head{padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;background:var(--white);transition:background .12s;}
+.scenario-head:hover{background:var(--gray1);}
+.scenario-icon{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;flex-shrink:0;}
+.scenario-title{font-size:13px;font-weight:700;color:var(--navy);flex:1;}
+.scenario-verdict{font-size:11px;font-weight:700;padding:3px 9px;border-radius:8px;}
+.verdict-no{background:var(--green-lt);color:var(--green);}
+.verdict-yes{background:var(--red-lt);color:var(--red);}
+.verdict-partial{background:var(--amber-lt);color:var(--amber);}
+.scenario-arrow{font-size:12px;color:var(--gray4);transition:transform .2s;}
+.scenario-arrow.open{transform:rotate(90deg);}
+.scenario-body{display:none;padding:14px 16px;border-top:1px solid var(--gray2);background:var(--gray1);}
+.scenario-body.open{display:block;}
+
+.verdict-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:7px;margin-bottom:10px;font-size:13px;font-weight:600;}
+.verdict-row.green{background:var(--green-lt);color:var(--green);}
+.verdict-row.red{background:var(--red-lt);color:var(--red);}
+.verdict-row.amber{background:var(--amber-lt);color:var(--amber);}
+
+.reason-list{margin:0;padding:0 0 0 16px;}
+.reason-list li{font-size:12px;color:var(--gray5);margin-bottom:5px;line-height:1.6;}
+.reason-list li strong{color:var(--text);}
+
+.ind-impact{margin-top:10px;}
+.ind-impact-title{font-size:11px;font-weight:700;color:var(--gray5);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px;}
+.ind-row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:5px;margin-bottom:4px;font-size:12px;}
+.ind-row.collect{background:var(--green-lt);}
+.ind-row.skip{background:var(--red-lt);}
+.ind-row.na{background:var(--gray1);}
+.ind-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.ind-row.collect .ind-dot{background:var(--green);}
+.ind-row.skip .ind-dot{background:var(--red);}
+.ind-row.na .ind-dot{background:var(--gray3);}
+
+/* ── CHEATSHEET (Page 4) ── */
+.cheat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.cheat-box{border-radius:8px;padding:14px 16px;}
+.cheat-box.blue{background:var(--blue-lt);border:1.5px solid #b3cef5;}
+.cheat-box.green{background:var(--green-lt);border:1.5px solid #a3d9b5;}
+.cheat-box.red{background:var(--red-lt);border:1.5px solid #f5b7b1;}
+.cheat-box.amber{background:var(--amber-lt);border:1.5px solid #f5d3a0;}
+.cheat-box.purple{background:var(--purple-lt);border:1.5px solid #c9aff5;}
+.cheat-box.gray{background:var(--gray1);border:1.5px solid var(--gray2);}
+.cheat-title{font-size:12px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:5px;}
+.cheat-box.blue .cheat-title{color:var(--blue-dk);}
+.cheat-box.green .cheat-title{color:var(--green);}
+.cheat-box.red .cheat-title{color:var(--red);}
+.cheat-box.amber .cheat-title{color:var(--amber);}
+.cheat-box.purple .cheat-title{color:var(--purple);}
+.cheat-box.gray .cheat-title{color:var(--navy);}
+.cheat-item{font-size:12px;color:var(--text);padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);display:flex;gap:6px;}
+.cheat-item:last-child{border-bottom:none;}
+.cheat-item .ci-k{font-weight:600;flex-shrink:0;min-width:80px;}
+.cheat-item .ci-v{color:var(--gray5);}
+
+.time-box{border-radius:8px;padding:12px 14px;border:1.5px solid var(--gray2);background:var(--white);margin-bottom:8px;}
+.time-title{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px;}
+.time-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--gray1);font-size:12px;}
+.time-row:last-child{border-bottom:none;}
+.time-indicator{font-size:11px;font-weight:700;}
+.time-limit{font-weight:700;color:var(--blue);}
+
+.warn-box{background:var(--amber-lt);border:1.5px solid #f5d3a0;border-radius:7px;padding:10px 13px;font-size:12px;color:#7a4a00;margin-top:8px;}
+.warn-box strong{color:var(--amber);}
+
+/* ── UTIL ── */
+.section-label{font-size:11px;font-weight:700;color:var(--gray4);letter-spacing:.5px;text-transform:uppercase;margin:18px 0 8px;}
+.divider{border:none;border-top:1px solid var(--gray2);margin:14px 0;}
+.count-label{font-size:12px;color:var(--gray4);margin-bottom:8px;}
+
+@media print{
+  .topbar,.tab-btn,.filter-bar,.reset-btn,.choice-btn,.topbar-tabs,.topbar-tip{display:none!important;}
+  .page{display:block!important;padding:0;}
+  .card{box-shadow:none;border:1px solid #ddd;}
+}
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-brand"><span class="pulse"></span>腦中風收案判讀工具 <span style="font-size:10px;opacity:.4;font-weight:400">TCPI 2026｜個管師版</span></div>
+  <div class="topbar-tabs">
+    <button class="tab-btn active" onclick="switchTab('step')">STEP 1 收案判斷</button>
+    <button class="tab-btn" onclick="switchTab('indicator')">STEP 2 指標速查</button>
+    <button class="tab-btn" onclick="switchTab('scenario')">情境案例</button>
+    <button class="tab-btn" onclick="switchTab('cheat')">時間速查表</button>
+  </div>
+  <div class="topbar-tip">點選上方功能切換</div>
+</nav>
+
+<!-- ════════════ PAGE 1: 收案判斷決策樹 ════════════ -->
+<div class="page active" id="page-step">
+
+  <div class="card">
+    <div class="card-head">
+      <h2>🔍 收案判斷流程｜逐步確認</h2>
+      <span class="badge" style="background:var(--blue-lt);color:var(--blue);">四關卡判斷法</span>
+    </div>
+    <div class="card-body">
+      <p style="font-size:13px;color:var(--gray5);margin-bottom:14px;">依序回答以下四個問題，系統會告訴你這個病人要不要收案。</p>
+
+      <!-- STEP 1 -->
+      <div class="step active-step" id="s1">
+        <div class="step-title"><span class="step-num">1</span>出院主診斷的 ICD-10-CM 碼，是否在以下範圍內？</div>
+        <div class="icd-grid" style="margin-bottom:12px;">
+          <div class="icd-card sah"><div class="icd-title">蜘蛛膜下腔出血 SAH</div><div class="icd-code">I60 ~ I60.9</div></div>
+          <div class="icd-card ich"><div class="icd-title">腦內出血 ICH</div><div class="icd-code">I61 ~ I61.9</div><div class="icd-note">僅限非外傷性</div></div>
+          <div class="icd-card ischemic"><div class="icd-title">急性缺血性中風</div><div class="icd-code">I63 ~ I63.9、I67.89、I67.9</div></div>
+          <div class="icd-card tia"><div class="icd-title">暫時性腦缺血 TIA</div><div class="icd-code">G45、G45.0 ~ G45.9</div></div>
+        </div>
+        <div class="btn-row">
+          <button class="choice-btn yes" onclick="answer(1,'yes')">✓ 是，ICD碼在範圍內</button>
+          <button class="choice-btn no" onclick="answer(1,'no')">✗ 否，不在範圍內</button>
+        </div>
+        <div class="result-box red" id="r1-no">
+          ❌ 不需收案<div class="result-sub">出院主診斷不屬於腦中風收案範圍，此病人不列入任何 TCPI 中風指標。</div>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="step" id="s2" style="opacity:.4;pointer-events:none;">
+        <div class="step-title"><span class="step-num">2</span>症狀發生是否在到院/住院前 10天（含）內？</div>
+        <p style="font-size:12px;color:var(--gray5);margin-bottom:10px;">急性腦中風定義：症狀發生後10天（含）內才算急性期。超過10天不收案。</p>
+        <div class="btn-row">
+          <button class="choice-btn yes" onclick="answer(2,'yes')">✓ 是，10天內</button>
+          <button class="choice-btn no" onclick="answer(2,'no')">✗ 否，超過10天</button>
+        </div>
+        <div class="result-box red" id="r2-no">
+          ❌ 不需收案<div class="result-sub">症狀發生超過10天，不符合急性腦中風定義，不列入收案。</div>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="step" id="s3" style="opacity:.4;pointer-events:none;">
+        <div class="step-title"><span class="step-num">3</span>是否符合以下任一「共同排除因子」？</div>
+        <p style="font-size:12px;color:var(--gray5);margin-bottom:10px;">只要勾到任何一項 → 不收案。全部都不符合 → 繼續下一步。</p>
+        <div onclick="toggleExcl(this)" class="excl-item" id="e1">
+          <div class="excl-cb"><span class="excl-cb-check">✓</span></div>
+          <div><div class="excl-text">未滿 18 歲</div></div>
+        </div>
+        <div onclick="toggleExcl(this)" class="excl-item" id="e2">
+          <div class="excl-cb"><span class="excl-cb-check">✓</span></div>
+          <div><div class="excl-text">臨床試驗受試者</div><div class="excl-sub">接受藥物／器材／技術人體試驗者（僅採檢體不算）</div></div>
+        </div>
+        <div onclick="toggleExcl(this)" class="excl-item" id="e3">
+          <div class="excl-cb"><span class="excl-cb-check">✓</span></div>
+          <div><div class="excl-text">住院期間才發生中風</div><div class="excl-sub">中風非入院主因，而是住院後才發生的新事件</div></div>
+        </div>
+        <div onclick="toggleExcl(this)" class="excl-item" id="e4">
+          <div class="excl-cb"><span class="excl-cb-check">✓</span></div>
+          <div><div class="excl-text">因醫療處置造成中風</div><div class="excl-sub">如頸動脈治療（Carotid Intervention）或其他血管處置後引發</div></div>
+        </div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="choice-btn yes" onclick="answer(3,'yes')">✓ 以上全部都不符合</button>
+          <button class="choice-btn no" onclick="answer(3,'no')">✗ 有勾到其中一項</button>
+        </div>
+        <div class="result-box red" id="r3-no">
+          ❌ 不需收案<div class="result-sub">符合共同排除因子，整個病人不列入任何 TCPI 中風指標。</div>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div class="step" id="s4" style="opacity:.4;pointer-events:none;">
+        <div class="step-title"><span class="step-num">4</span>病人的出院或就醫情況是哪一種？</div>
+        <div class="btn-row">
+          <button class="choice-btn yes" onclick="answer(4,'admit')">住院後正常出院</button>
+          <button class="choice-btn warn" onclick="answer(4,'ed-dc')">急診評估後直接出院（未住院病房）</button>
+          <button class="choice-btn warn" onclick="answer(4,'transfer')">在急診給藥後轉院</button>
+          <button class="choice-btn no" onclick="answer(4,'mri-no')">住院後確認非腦中風（主診斷更改）</button>
+        </div>
+        <div class="result-box green" id="r4-admit" style="display:none;">
+          ✅ 需要收案<div class="result-sub">正常住院出院個案，出院主診斷在範圍內，列入全部適用的指標分母。請至「STEP 2 指標速查」確認各指標填寫項目。</div>
+        </div>
+        <div class="result-box amber" id="r4-ed-dc" style="display:none;">
+          ⚠️ 需要收案（急診出院）<div class="result-sub">文件規定：「住院期間之認定包含病人停留在急診之時間」，急診辦理出院視同出院病人，仍須收案。<br><br>注意：若為「病危自動出院」，STK-08、09、23、30、31 的排除因子可適用「死亡或病危自動出院」。若為一般自動出院，各指標正常列入分母。</div>
+        </div>
+        <div class="result-box amber" id="r4-transfer" style="display:none;">
+          ⚠️ 部分收案（需逐項判斷）<div class="result-sub">已給予抗血小板藥物，不符合「未接受治療即轉院」的排除條件，不能全部排除。<br><br>
+          ✅ STK-21（24小時內抗血栓）：已給藥，應列入並達標<br>
+          ❌ STK-18 EVT 比率：EVT在他院執行，可用「未治療即轉院」排除<br>
+          ❌ STK-29 EVT 120分鐘：本院無穿刺時間，不適用<br>
+          ❌ STK-04 tPA 60分鐘：本院未給tPA，不適用<br>
+          ✅ STK-10 吞嚥篩檢：確認急診期間是否已完成</div>
+        </div>
+        <div class="result-box red" id="r4-mri-no" style="display:none;">
+          ❌ 不需收案（主診斷已更改）<div class="result-sub">住院後MRI或其他檢查確認非腦中風，出院主診斷已更改為非I60/I61/I63/G45範圍，不列入收案。入院時的臨床處置（如給予抗血小板藥物）不影響收案判斷，以最終出院主診斷為準。</div>
+        </div>
+      </div>
+
+      <button class="reset-btn" onclick="resetSteps()">↺ 重新判斷</button>
+    </div>
+  </div>
+
+  <!-- 常見NG提醒 -->
+  <div class="card">
+    <div class="card-head"><h2>⚠️ 個管師最常見的收案錯誤</h2></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="background:var(--red-lt);border:1.5px solid #f5b7b1;border-radius:7px;padding:12px 14px;">
+          <div style="font-weight:700;color:var(--red);font-size:12px;margin-bottom:6px;">❌ 錯誤觀念</div>
+          <div style="font-size:12px;color:var(--text);line-height:1.8;">
+            只有做 tPA 或 EVT 才要收案<br>
+            急診沒住院就不用收<br>
+            TIA 都不用收<br>
+            轉院的不用收<br>
+            收案依據是入院診斷
+          </div>
+        </div>
+        <div style="background:var(--green-lt);border:1.5px solid #a3d9b5;border-radius:7px;padding:12px 14px;">
+          <div style="font-weight:700;color:var(--green);font-size:12px;margin-bottom:6px;">✅ 正確觀念</div>
+          <div style="font-size:12px;color:var(--text);line-height:1.8;">
+            收案看<strong>診斷</strong>，不看治療方式<br>
+            急診出院視同住院出院，需收案<br>
+            TIA 部分指標要收（STK-08/09/10/21/23/25/28/32）<br>
+            轉院需逐項判斷，不能全排<br>
+            以<strong>出院主診斷</strong>為最終依據
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ PAGE 2: 指標速查 ════════════ -->
+<div class="page" id="page-indicator">
+  <div class="card">
+    <div class="card-head">
+      <h2>📋 24項指標速查表</h2>
+      <span class="badge" style="background:var(--teal-lt);color:var(--teal);">含TIA說明・排除因子・時間限制</span>
+    </div>
+    <div class="card-body">
+      <div class="filter-bar">
+        <button class="filter-chip active" onclick="filterInd('all',this)">全部 24項</button>
+        <button class="filter-chip" onclick="filterInd('arrival',this)">到院時填</button>
+        <button class="filter-chip" onclick="filterInd('discharge',this)">出院時填</button>
+        <button class="filter-chip" onclick="filterInd('followup',this)">出院後追蹤</button>
+        <button class="filter-chip" onclick="filterInd('tia-yes',this)">TIA要收</button>
+        <button class="filter-chip" onclick="filterInd('tia-no',this)">TIA要排除</button>
+        <button class="filter-chip" onclick="filterInd('neg',this)">負向指標</button>
+      </div>
+      <div class="count-label" id="ind-count">顯示全部 24 項</div>
+      <div style="overflow-x:auto;">
+      <table class="ind-table" id="ind-table">
+        <thead>
+          <tr>
+            <th style="width:72px">指標</th>
+            <th style="min-width:180px">指標內容</th>
+            <th class="c" style="width:70px">方向</th>
+            <th class="c" style="width:80px">填寫時機</th>
+            <th class="c" style="width:60px">TIA</th>
+            <th class="c" style="width:80px">時間限制</th>
+            <th style="min-width:220px">主要排除因子（特定）</th>
+          </tr>
+        </thead>
+        <tbody id="ind-tbody"></tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ PAGE 3: 情境案例 ════════════ -->
+<div class="page" id="page-scenario">
+  <div class="card">
+    <div class="card-head"><h2>🏥 臨床情境判斷｜實際案例解析</h2></div>
+    <div class="card-body">
+      <p style="font-size:13px;color:var(--gray5);margin-bottom:14px;">點擊各情境展開詳細判斷說明。</p>
+
+      <!-- S1 -->
+      <div class="scenario-card">
+        <div class="scenario-head" onclick="toggleScenario(this)">
+          <div class="scenario-icon" style="background:var(--green);">1</div>
+          <div class="scenario-title">住院後MRI確認不是腦中風，出院主診斷更改</div>
+          <div class="scenario-verdict verdict-no">不收案</div>
+          <div class="scenario-arrow">▶</div>
+        </div>
+        <div class="scenario-body">
+          <div style="font-size:12px;color:var(--gray5);background:var(--white);border-radius:7px;padding:10px 12px;margin-bottom:10px;border:1px solid var(--gray2);">
+            <strong>情境：</strong>腦中風徵象進急診→診斷腦中風→做腦部CT→給予雙重抗血小板→收治住院→兩天後MRI確認非中風→出院主診斷更改
+          </div>
+          <div class="verdict-row green">✅ 結論：不需收案</div>
+          <div class="ind-impact-title">判斷依據</div>
+          <ul class="reason-list">
+            <li><strong>收案以出院主診斷為準</strong>，非入院診斷。出院主診斷已更改為非I60/I61/I63/G45範圍的ICD碼，不符合收案條件。</li>
+            <li>入院時給予的抗血小板藥物等<strong>臨床處置不影響收案判斷</strong>，最終仍以出院主診斷決定。</li>
+            <li>注意：若此病人後續確診為TIA（G45.x），則部分指標仍需收案（STK-08、09、10、21、23、25、28、32）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- S2 -->
+      <div class="scenario-card">
+        <div class="scenario-head" onclick="toggleScenario(this)">
+          <div class="scenario-icon" style="background:var(--amber);">2</div>
+          <div class="scenario-title">腦中風徵象進急診，給藥後在急診辦理自動出院</div>
+          <div class="scenario-verdict verdict-yes">需收案</div>
+          <div class="scenario-arrow">▶</div>
+        </div>
+        <div class="scenario-body">
+          <div style="font-size:12px;color:var(--gray5);background:var(--white);border-radius:7px;padding:10px 12px;margin-bottom:10px;border:1px solid var(--gray2);">
+            <strong>情境：</strong>腦中風徵象進急診→診斷腦中風→做腦部CT→給予雙重抗血小板→在急診辦理自動出院（未入住病房）
+          </div>
+          <div class="verdict-row amber">⚠️ 結論：需要收案（急診出院視同住院出院）</div>
+          <div class="ind-impact-title">判斷依據</div>
+          <ul class="reason-list">
+            <li>TCPI手冊明確規定：<strong>「住院期間之認定包含病人停留在急診之時間」</strong>，急診辦理出院的病人仍屬出院病人。</li>
+            <li>若出院主診斷為腦中風（ICD在範圍內），且符合10天定義、無共同排除因子，<strong>必須收案</strong>。</li>
+          </ul>
+          <div class="ind-impact-title" style="margin-top:10px;">依出院型態決定的差異</div>
+          <div class="ind-row collect"><span class="ind-dot"></span><strong>一般自動出院：</strong>各指標正常列入分母，逐項確認是否達標</div>
+          <div class="ind-row skip"><span class="ind-dot"></span><strong>病危自動出院：</strong>STK-08、09、23、30、31 可適用「死亡或病危自動出院」排除因子</div>
+        </div>
+      </div>
+
+      <!-- S3 -->
+      <div class="scenario-card">
+        <div class="scenario-head" onclick="toggleScenario(this)">
+          <div class="scenario-icon" style="background:var(--blue);">3</div>
+          <div class="scenario-title">急診給藥後轉院至他院進行EVT評估</div>
+          <div class="scenario-verdict verdict-partial">部分收案</div>
+          <div class="scenario-arrow">▶</div>
+        </div>
+        <div class="scenario-body">
+          <div style="font-size:12px;color:var(--gray5);background:var(--white);border-radius:7px;padding:10px 12px;margin-bottom:10px;border:1px solid var(--gray2);">
+            <strong>情境：</strong>腦中風徵象進急診→診斷腦中風→做腦部CT→給予雙重抗血小板→轉院至他院進行EVT評估
+          </div>
+          <div class="verdict-row amber">⚠️ 結論：部分收案，需逐項判斷</div>
+          <div class="ind-impact-title">判斷依據</div>
+          <ul class="reason-list">
+            <li>多項指標有排除因子：「<strong>到院病人未接受治療即轉院</strong>」，但本情況<strong>已給予雙重抗血小板</strong>，不符合此排除條件，不能全部排除。</li>
+            <li>轉院本身不是「不收案」的理由，需逐指標判斷。</li>
+          </ul>
+          <div class="ind-impact-title" style="margin-top:10px;">各指標處理方式</div>
+          <div class="ind-row collect"><span class="ind-dot"></span><strong>STK-21（24h內抗血栓）：</strong>已給藥，列入分母並達標 ✅</div>
+          <div class="ind-row collect"><span class="ind-dot"></span><strong>STK-10（吞嚥篩檢）：</strong>確認急診期間是否在首次進食前完成篩檢</div>
+          <div class="ind-row skip"><span class="ind-dot"></span><strong>STK-18（EVT比率）：</strong>EVT在他院，可適用「未治療即轉院」排除 ❌</div>
+          <div class="ind-row skip"><span class="ind-dot"></span><strong>STK-29（EVT 120分鐘）：</strong>本院無穿刺時間，不適用 ❌</div>
+          <div class="ind-row skip"><span class="ind-dot"></span><strong>STK-04（tPA 60分鐘）：</strong>本院未給tPA，不適用 ❌</div>
+          <div class="ind-row na"><span class="ind-dot"></span><strong>STK-03（tPA比率）：</strong>需確認是否符合tPA適應症，若符合但轉院前未給，需評估</div>
+        </div>
+      </div>
+
+      <!-- S4 -->
+      <div class="scenario-card">
+        <div class="scenario-head" onclick="toggleScenario(this)">
+          <div class="scenario-icon" style="background:var(--purple);">4</div>
+          <div class="scenario-title">純保守治療住院，未做tPA也未做EVT</div>
+          <div class="scenario-verdict verdict-yes">需收案</div>
+          <div class="scenario-arrow">▶</div>
+        </div>
+        <div class="scenario-body">
+          <div style="font-size:12px;color:var(--gray5);background:var(--white);border-radius:7px;padding:10px 12px;margin-bottom:10px;border:1px solid var(--gray2);">
+            <strong>情境：</strong>腦中風確診住院，只給抗血小板藥物保守治療，未接受tPA或EVT再灌流治療
+          </div>
+          <div class="verdict-row red">✅ 結論：需要收案</div>
+          <div class="ind-impact-title">判斷依據</div>
+          <ul class="reason-list">
+            <li><strong>收案條件看診斷，不看治療方式。</strong>只要出院主診斷在ICD收案範圍內，就需要收案。</li>
+            <li>tPA/EVT相關指標（STK-03、04、05、17、18、20、29、33、34）中，若病人不符合適應症，可適用「不符合適應症」排除因子，從該指標分母排除。</li>
+            <li>其他指標（如STK-10吞嚥篩檢、STK-21抗血栓、STK-30/31復健、STK-09降血脂等）仍正常收案。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- S5 -->
+      <div class="scenario-card">
+        <div class="scenario-head" onclick="toggleScenario(this)">
+          <div class="scenario-icon" style="background:var(--teal);">5</div>
+          <div class="scenario-title">TIA（暫時性腦缺血）住院觀察後出院</div>
+          <div class="scenario-verdict verdict-partial">部分收案</div>
+          <div class="scenario-arrow">▶</div>
+        </div>
+        <div class="scenario-body">
+          <div style="font-size:12px;color:var(--gray5);background:var(--white);border-radius:7px;padding:10px 12px;margin-bottom:10px;border:1px solid var(--gray2);">
+            <strong>情境：</strong>TIA（G45.x）診斷住院觀察，給予抗血小板藥物，評估後出院
+          </div>
+          <div class="verdict-row amber">⚠️ 結論：部分指標需收案</div>
+          <div class="ind-impact-title">TIA 需要收案的指標</div>
+          <div class="ind-row collect"><span class="ind-dot"></span>STK-08：合併AF病人接受抗凝血藥物</div>
+          <div class="ind-row collect"><span class="ind-dot"></span>STK-09：出院給予降血脂藥物</div>
+          <div class="ind-row collect"><span class="ind-dot"></span>STK-10：首次進食前吞嚥困難篩檢</div>
+          <div class="ind-row collect"><span class="ind-dot"></span>STK-21：到院24小時內接受抗血栓藥物</div>
+          <div class="ind-row collect"><span class="ind-dot"></span>STK-23：有吸菸病人住院期間戒菸衛教</div>
+          <div class="ind-row collect"><span class="ind-dot"></span>STK-25：住院死亡率（缺血性中風分母包含TIA）</div>
+          <div class="ind-row collect"><span class="ind-dot"></span>STK-28：出院30天內非計畫性再住院</div>
+          <div class="ind-row collect"><span class="ind-dot"></span>STK-32：出院14天內非計畫性再住院</div>
+          <div class="ind-impact-title" style="margin-top:8px;">TIA 需排除的指標（不列入分母）</div>
+          <div class="ind-row skip"><span class="ind-dot"></span>STK-03、04、05、17、18、20、26、27、29、30、31、33、34</div>
+        </div>
+      </div>
+
+      <!-- S6 -->
+      <div class="scenario-card">
+        <div class="scenario-head" onclick="toggleScenario(this)">
+          <div class="scenario-icon" style="background:var(--red);">6</div>
+          <div class="scenario-title">住院期間（非因中風入院）發生中風</div>
+          <div class="scenario-verdict verdict-no">不收案</div>
+          <div class="scenario-arrow">▶</div>
+        </div>
+        <div class="scenario-body">
+          <div style="font-size:12px;color:var(--gray5);background:var(--white);border-radius:7px;padding:10px 12px;margin-bottom:10px;border:1px solid var(--gray2);">
+            <strong>情境：</strong>病人因其他疾病（如肺炎、骨折）住院，住院中發生中風
+          </div>
+          <div class="verdict-row red">❌ 結論：不收案</div>
+          <div class="ind-impact-title">判斷依據</div>
+          <ul class="reason-list">
+            <li>屬於4項<strong>共同排除因子第3項</strong>：「住院期間發生中風的病人」。</li>
+            <li>即使出院主診斷變更為中風，只要中風發生在入院之後（非入院主因），仍不收案。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ PAGE 4: 時間速查表 ════════════ -->
+<div class="page" id="page-cheat">
+  <div class="card">
+    <div class="card-head"><h2>⏱️ 時間節點速查表</h2><span class="badge" style="background:var(--red-lt);color:var(--red);">必須即時記錄，不可事後補推</span></div>
+    <div class="card-body">
+      <div class="time-box">
+        <div class="time-title">🚑 到院後各項時間限制（從急診檢傷登錄時間起算）</div>
+        <div class="time-row">
+          <span><strong>STK-04</strong> tPA 施打時間</span>
+          <span class="time-indicator" style="color:var(--blue)">到院 → tPA</span>
+          <span class="time-limit">≦ 60 分鐘</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-29</strong> EVT 穿刺時間（Door-to-Puncture）</span>
+          <span class="time-indicator" style="color:var(--blue)">到院 → 穿刺</span>
+          <span class="time-limit">≦ 120 分鐘</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-21</strong> 抗血栓藥物給藥時間</span>
+          <span class="time-indicator" style="color:var(--blue)">到院 → 給藥</span>
+          <span class="time-limit">≦ 24 小時</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-22</strong> Nimodipine 給藥時間（SAH）</span>
+          <span class="time-indicator" style="color:var(--blue)">到院 → 給藥</span>
+          <span class="time-limit">≦ 24 小時</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-15</strong> ICH Score 評估完成（手術前）</span>
+          <span class="time-indicator" style="color:var(--blue)">到院 → 評估</span>
+          <span class="time-limit">≦ 6 小時</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-16</strong> SAH 嚴重度評估完成（手術前）</span>
+          <span class="time-indicator" style="color:var(--blue)">到院 → 評估</span>
+          <span class="time-limit">≦ 6 小時</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-10</strong> 吞嚥困難篩檢</span>
+          <span class="time-indicator" style="color:var(--purple)">首次由口進食前</span>
+          <span class="time-limit">無固定小時限制</span>
+        </div>
+      </div>
+
+      <div class="time-box">
+        <div class="time-title">⏰ 從發病時間起算</div>
+        <div class="time-row">
+          <span><strong>STK-17</strong> 到院條件</span>
+          <span class="time-indicator" style="color:var(--amber)">發病 → 到院</span>
+          <span class="time-limit">≦ 3.5 小時</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-17</strong> tPA 給藥條件</span>
+          <span class="time-indicator" style="color:var(--amber)">發病 → tPA</span>
+          <span class="time-limit">≦ 4.5 小時</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-33</strong> mRS 追蹤（tPA後）</span>
+          <span class="time-indicator" style="color:var(--red)">發病 → 追蹤</span>
+          <span class="time-limit">第 90 天</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-34</strong> mRS 追蹤（EVT後）</span>
+          <span class="time-indicator" style="color:var(--red)">發病 → 追蹤</span>
+          <span class="time-limit">第 90 天</span>
+        </div>
+      </div>
+
+      <div class="time-box">
+        <div class="time-title">📋 治療後監測時間</div>
+        <div class="time-row">
+          <span><strong>STK-05</strong> tPA後症狀性顱內出血（NIHSS增加≥4分）</span>
+          <span class="time-indicator" style="color:var(--red)">tPA後監測</span>
+          <span class="time-limit">36 小時內</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-20</strong> EVT後症狀性顱內出血（NIHSS增加≥4分）</span>
+          <span class="time-indicator" style="color:var(--red)">EVT後監測</span>
+          <span class="time-limit">36 小時內</span>
+        </div>
+      </div>
+
+      <div class="time-box">
+        <div class="time-title">🏠 出院後追蹤</div>
+        <div class="time-row">
+          <span><strong>STK-32</strong> 非計畫性再住院（第一波）</span>
+          <span class="time-indicator" style="color:var(--purple)">出院後追蹤</span>
+          <span class="time-limit">14 天內</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-28</strong> 非計畫性再住院（第二波）</span>
+          <span class="time-indicator" style="color:var(--purple)">出院後追蹤</span>
+          <span class="time-limit">30 天內</span>
+        </div>
+        <div class="time-row">
+          <span><strong>STK-08</strong> AF病人NOAC可延至返診開立</span>
+          <span class="time-indicator" style="color:var(--green)">出院後彈性</span>
+          <span class="time-limit">發作後 1 個月內</span>
+        </div>
+      </div>
+
+      <div class="warn-box">
+        <strong>⚠️ 重要提醒：</strong>以上所有時間節點必須在事件發生當下立即記錄，尤其是急診檢傷登錄時間、tPA施打時間、EVT穿刺時間。這些資料事後無法回推，若未即時記錄，該指標將無法計算。
+      </div>
+    </div>
+  </div>
+
+  <!-- 快速比較 -->
+  <div class="card">
+    <div class="card-head"><h2>📌 收案關鍵原則速查</h2></div>
+    <div class="card-body">
+      <div class="cheat-grid">
+        <div class="cheat-box blue">
+          <div class="cheat-title">🔵 收案基本條件</div>
+          <div class="cheat-item"><span class="ci-k">ICD碼</span><span class="ci-v">I60~I60.9 / I61~I61.9 / I63~I63.9、I67.89、I67.9 / G45.x</span></div>
+          <div class="cheat-item"><span class="ci-k">時間定義</span><span class="ci-v">症狀發生後10天（含）內</span></div>
+          <div class="cheat-item"><span class="ci-k">診斷依據</span><span class="ci-v">出院主診斷（非入院診斷）</span></div>
+          <div class="cheat-item"><span class="ci-k">急診出院</span><span class="ci-v">視同住院出院，仍須收案</span></div>
+        </div>
+        <div class="cheat-box red">
+          <div class="cheat-title">🔴 絕對不收案</div>
+          <div class="cheat-item"><span class="ci-k">ICD不符</span><span class="ci-v">出院主診斷不在收案ICD範圍</span></div>
+          <div class="cheat-item"><span class="ci-k">超過10天</span><span class="ci-v">症狀發生超過10天才入院</span></div>
+          <div class="cheat-item"><span class="ci-k">未滿18歲</span><span class="ci-v">共同排除因子第1項</span></div>
+          <div class="cheat-item"><span class="ci-k">住院中發生</span><span class="ci-v">非入院主因，住院後才中風</span></div>
+          <div class="cheat-item"><span class="ci-k">處置造成</span><span class="ci-v">頸動脈治療等醫療處置引發</span></div>
+          <div class="cheat-item"><span class="ci-k">臨床試驗</span><span class="ci-v">人體試驗受試者</span></div>
+        </div>
+        <div class="cheat-box green">
+          <div class="cheat-title">🟢 TIA 要收的指標</div>
+          <div class="cheat-item"><span class="ci-k">STK-08</span><span class="ci-v">AF病人抗凝血藥物</span></div>
+          <div class="cheat-item"><span class="ci-k">STK-09</span><span class="ci-v">出院給予降血脂藥物</span></div>
+          <div class="cheat-item"><span class="ci-k">STK-10</span><span class="ci-v">吞嚥困難篩檢</span></div>
+          <div class="cheat-item"><span class="ci-k">STK-21</span><span class="ci-v">24小時內抗血栓藥物</span></div>
+          <div class="cheat-item"><span class="ci-k">STK-23</span><span class="ci-v">戒菸衛教</span></div>
+          <div class="cheat-item"><span class="ci-k">STK-25</span><span class="ci-v">缺血性中風住院死亡率</span></div>
+          <div class="cheat-item"><span class="ci-k">STK-28/32</span><span class="ci-v">非計畫性再住院</span></div>
+        </div>
+        <div class="cheat-box amber">
+          <div class="cheat-title">🟡 收案月份計算方式</div>
+          <div class="cheat-item"><span class="ci-k">住院人次</span><span class="ci-v">以入院月份計算</span></div>
+          <div class="cheat-item"><span class="ci-k">出院人次</span><span class="ci-v">以出院月份計算</span></div>
+          <div class="cheat-item"><span class="ci-k">例子</span><span class="ci-v">10/15入院→11/2出院：列入10月住院人次、11月出院人次</span></div>
+          <div class="cheat-item"><span class="ci-k">注意</span><span class="ci-v">兩者分開統計，不可混用</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── TAB SWITCH ──
+function switchTab(t) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + t).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── DECISION TREE ──
+let stepState = { 1: null, 2: null, 3: null, 4: null };
+function answer(step, val) {
+  stepState[step] = val;
+  // hide all results in this step
+  document.querySelectorAll(`[id^="r${step}-"]`).forEach(el => {
+    el.classList.remove('show'); el.style.display = 'none';
+  });
+  if (val === 'no' || val === 'mri-no') {
+    const el = document.getElementById(`r${step}-no`) || document.getElementById(`r${step}-mri-no`);
+    if (el) { el.style.display = 'block'; el.classList.add('show'); }
+    // lock subsequent steps
+    for (let i = step + 1; i <= 4; i++) lockStep(i);
+  } else {
+    // show result for this step if specific
+    const specific = document.getElementById(`r${step}-${val}`);
+    if (specific) { specific.style.display = 'block'; specific.classList.add('show'); }
+    // unlock next
+    if (step < 4) unlockStep(step + 1);
+  }
+  // mark step done
+  const sEl = document.getElementById(`s${step}`);
+  if (sEl) {
+    sEl.classList.remove('active-step', 'pass', 'fail');
+    sEl.classList.add((val === 'no' || val === 'mri-no') ? 'fail' : 'pass');
+  }
+}
+function unlockStep(n) {
+  const el = document.getElementById(`s${n}`);
+  if (el) { el.style.opacity = '1'; el.style.pointerEvents = 'auto'; el.classList.add('active-step'); el.classList.remove('pass','fail'); }
+}
+function lockStep(n) {
+  const el = document.getElementById(`s${n}`);
+  if (el) { el.style.opacity = '.35'; el.style.pointerEvents = 'none'; el.classList.remove('active-step','pass','fail'); }
+  document.querySelectorAll(`[id^="r${n}-"]`).forEach(el => { el.classList.remove('show'); el.style.display = 'none'; });
+}
+function toggleExcl(el) { el.classList.toggle('checked'); }
+function resetSteps() {
+  stepState = { 1: null, 2: null, 3: null, 4: null };
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById(`s${i}`);
+    if (el) {
+      el.classList.remove('pass','fail','active-step');
+      if (i === 1) el.classList.add('active-step');
+      el.style.opacity = i === 1 ? '1' : '.4';
+      el.style.pointerEvents = i === 1 ? 'auto' : 'none';
+    }
+    document.querySelectorAll(`[id^="r${i}-"]`).forEach(el => { el.classList.remove('show'); el.style.display = 'none'; });
+  }
+  document.querySelectorAll('.excl-item').forEach(el => el.classList.remove('checked'));
+  document.querySelectorAll('.choice-btn').forEach(el => el.classList.remove('selected'));
+}
+
+// ── INDICATOR TABLE ──
+const indData = [
+  // [id, content, dir, timing, tiaTiming, timeLimit, excl[], group]
+  { id:'STK-15', c:'腦內出血(ICH)到院6小時內 ICH Score 嚴重度評估', dir:'pos', t:'arrival', tia:'no', time:'≦6小時（到院→評估）', excl:['外傷性TBI造成的SAH','到院未滿6小時即出院'], g:1 },
+  { id:'STK-16', c:'蜘蛛膜下腔出血(SAH)到院6小時內嚴重度評估（WFNS/Hunt&Hess）', dir:'pos', t:'arrival', tia:'no', time:'≦6小時（到院→評估）', excl:['外傷性TBI造成的SAH','到院未滿6小時即出院'], g:1 },
+  { id:'STK-30', c:'出院前接受復健評估', dir:'pos', t:'discharge', tia:'no', time:'出院前', excl:['死亡或病危自動出院','TIA','病歷記載無法執行原因'], g:1 },
+  { id:'STK-03', c:'符合tPA適應症的急性缺血性腦中風病人接受tPA治療比率', dir:'pos', t:'arrival', tia:'no', time:'到院後', excl:['TIA','不符合tPA適應症','到院前已接受tPA','未治療即轉院','拒絕治療'], g:2 },
+  { id:'STK-04', c:'到院60分鐘（含）內接受tPA治療', dir:'pos', t:'arrival', tia:'no', time:'≦60分鐘（到院→tPA）', excl:['TIA','到院前已接受tPA','未治療即轉院','拒絕治療','安全考量需特殊處置(分母)'], g:2 },
+  { id:'STK-05', c:'接受tPA治療36小時內發生症狀性顱內出血比例', dir:'neg', t:'arrival', tia:'no', time:'tPA後≦36小時', excl:['TIA','到院前已接受tPA','同時接受tPA及EVT'], g:2 },
+  { id:'STK-08', c:'缺血性中風/TIA合併心房顫動病人接受抗凝血藥物治療', dir:'pos', t:'discharge', tia:'yes', time:'出院前（NOAC可延至發作後1個月返診）', excl:['死亡或病危自動出院','拒絕治療','病歷記載原因','需手術治療'], g:2 },
+  { id:'STK-09', c:'缺血性中風/TIA病人出院給予降血脂藥物（LDL≥100或曾用藥）', dir:'pos', t:'discharge', tia:'yes', time:'出院時', excl:['死亡或病危自動出院','拒絕治療','病歷記載原因'], g:2 },
+  { id:'STK-10', c:'到院後第一次由口進食前完成吞嚥困難篩檢', dir:'pos', t:'arrival', tia:'yes', time:'首次進食前（無固定小時）', excl:['死亡或病危自動出院'], g:2 },
+  { id:'STK-17', c:'發作3.5小時內到院且在發作4.5小時內接受tPA治療', dir:'pos', t:'arrival', tia:'no', time:'發作→到院≦3.5h；發作→tPA≦4.5h', excl:['TIA','到院前已接受tPA','未治療即轉院','拒絕治療'], g:2 },
+  { id:'STK-18', c:'符合EVT適應症的急性缺血性腦中風病人接受EVT比率', dir:'pos', t:'arrival', tia:'no', time:'到院後', excl:['TIA','不符合EVT適應症','到院前已接受EVT','未治療即轉院','拒絕治療'], g:2 },
+  { id:'STK-20', c:'接受EVT治療36小時內發生症狀性顱內出血比例', dir:'neg', t:'arrival', tia:'no', time:'EVT後≦36小時', excl:['TIA','到院前已接受EVT'], g:2 },
+  { id:'STK-21', c:'缺血性中風/TIA病人到院24小時（含）內接受抗血栓藥物治療', dir:'pos', t:'arrival', tia:'yes', time:'≦24小時（到院→給藥）', excl:['拒絕治療','病歷記載原因','需手術治療','到院未滿24小時即出院'], g:2 },
+  { id:'STK-22', c:'SAH病人到院24小時內接受Nimodipine治療', dir:'pos', t:'arrival', tia:'no', time:'≦24小時（到院→給藥）', excl:['拒絕治療','病歷記載原因','到院未滿24小時即出院'], g:2 },
+  { id:'STK-29', c:'到院接受EVT穿刺時間（Door-to-Puncture）≦120分鐘比率', dir:'pos', t:'arrival', tia:'no', time:'≦120分鐘（到院→穿刺）', excl:['TIA','到院前已接受EVT','拒絕治療'], g:2 },
+  { id:'STK-23', c:'有吸菸病人住院期間接受戒菸衛教執行率', dir:'pos', t:'discharge', tia:'yes', time:'住院期間', excl:['死亡或病危自動出院','住院前6個月內未曾吸菸','拒絕','病歷記載原因'], g:3 },
+  { id:'STK-31', c:'出院前接受復健治療', dir:'pos', t:'discharge', tia:'no', time:'出院前', excl:['死亡或病危自動出院','TIA','拒絕','病歷記載原因'], g:3 },
+  { id:'STK-25', c:'急性缺血性中風病人住院死亡率（含病危自動出院）', dir:'neg', t:'discharge', tia:'yes', time:'住院期間', excl:['（僅共同排除因子）'], g:4 },
+  { id:'STK-26', c:'腦內出血(ICH)中風病人住院死亡率（含病危自動出院）', dir:'neg', t:'discharge', tia:'no', time:'住院期間', excl:['TIA','（其餘僅共同排除因子）'], g:4 },
+  { id:'STK-27', c:'蜘蛛膜下腔出血(SAH)中風病人住院死亡率（含病危自動出院）', dir:'neg', t:'discharge', tia:'no', time:'住院期間', excl:['TIA','（其餘僅共同排除因子）'], g:4 },
+  { id:'STK-28', c:'出院30天內因相關病情非計畫性再住院', dir:'neg', t:'followup', tia:'yes', time:'出院後30天', excl:['死亡或病危自動出院(分母)','不相關問題再住院(分子)','計畫性住院(分子)'], g:4 },
+  { id:'STK-32', c:'出院14天內非計畫性再住院', dir:'neg', t:'followup', tia:'yes', time:'出院後14天', excl:['死亡或病危自動出院(分母)','不相關問題再住院(分子)','計畫性住院(分子)'], g:4 },
+  { id:'STK-33', c:'接受tPA治療後發病90天mRS≦1的比率', dir:'pos', t:'followup', tia:'no', time:'發病後90天追蹤', excl:['TIA','到院前已接受tPA','未治療即轉院','拒絕','同時接受tPA及EVT'], g:4 },
+  { id:'STK-34', c:'接受EVT治療後發病90天mRS≦2的比率', dir:'pos', t:'followup', tia:'no', time:'發病後90天追蹤', excl:['TIA','到院前已接受EVT','未治療即轉院','拒絕'], g:4 },
+];
+
+const groupNames = { 1:'群組一：評估 / 診斷', 2:'群組二：治療 / 處置', 3:'群組三：照護 / 復健', 4:'群組四：預後' };
+const timingLabel = { arrival:'到院時填', discharge:'出院時填', followup:'出院後追蹤' };
+const timingClass = { arrival:'timing-arrival', discharge:'timing-discharge', followup:'timing-followup' };
+
+function renderIndTable(filter) {
+  const tbody = document.getElementById('ind-tbody');
+  tbody.innerHTML = '';
+  let lastGroup = -1;
+  let count = 0;
+  indData.forEach(row => {
+    const show =
+      filter === 'all' ||
+      (filter === 'arrival' && row.t === 'arrival') ||
+      (filter === 'discharge' && row.t === 'discharge') ||
+      (filter === 'followup' && row.t === 'followup') ||
+      (filter === 'tia-yes' && row.tia === 'yes') ||
+      (filter === 'tia-no' && row.tia === 'no') ||
+      (filter === 'neg' && row.dir === 'neg');
+    if (!show) return;
+    if (row.g !== lastGroup) {
+      const gr = document.createElement('tr');
+      gr.className = 'group-head';
+      gr.innerHTML = `<td colspan="7">${groupNames[row.g]}</td>`;
+      tbody.appendChild(gr);
+      lastGroup = row.g;
+    }
+    const tr = document.createElement('tr');
+    const exclHtml = row.excl.map(e => `<span class="etag">${e}</span>`).join('');
+    const dirBadge = row.dir === 'pos'
+      ? '<span style="font-size:10px;padding:2px 6px;border-radius:4px;background:#e6f5ec;color:#1e7e45;font-weight:600;">正向↑</span>'
+      : '<span style="font-size:10px;padding:2px 6px;border-radius:4px;background:#fdecea;color:#c0392b;font-weight:600;">負向↓</span>';
+    const tiaBadge = row.tia === 'yes'
+      ? '<span class="tia-yes">包含</span>'
+      : '<span class="tia-no">排除</span>';
+    tr.innerHTML = `
+      <td class="stk">${row.id}</td>
+      <td style="font-size:12px">${row.c}</td>
+      <td style="text-align:center">${dirBadge}</td>
+      <td style="text-align:center"><span class="timing-tag ${timingClass[row.t]}">${timingLabel[row.t]}</span></td>
+      <td style="text-align:center">${tiaBadge}</td>
+      <td style="font-size:11px;color:var(--navy);font-weight:500;white-space:nowrap">${row.time}</td>
+      <td><div class="excl-tags">${exclHtml}</div></td>
+    `;
+    tbody.appendChild(tr);
+    count++;
+  });
+  document.getElementById('ind-count').textContent = `顯示 ${count} 項指標`;
+}
+
+function filterInd(f, btn) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderIndTable(f);
+}
+
+// ── SCENARIOS ──
+function toggleScenario(head) {
+  const body = head.nextElementSibling;
+  const arrow = head.querySelector('.scenario-arrow');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  arrow.classList.toggle('open', !isOpen);
+}
+
+// Init
+renderIndTable('all');
+</script>
+</body>
+</html>
